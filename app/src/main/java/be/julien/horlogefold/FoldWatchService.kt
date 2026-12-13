@@ -131,6 +131,7 @@ class FoldWatchService : Service() {
             .setContentTitle("Horloge prête")
             .setContentText("S'affiche quand le téléphone est plié à 90° et en veille")
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .build()
         if (Build.VERSION.SDK_INT >= 34) {

@@ -12,8 +12,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.preference.SwitchPreferenceCompat
 import android.content.SharedPreferences
 import android.view.View
@@ -74,7 +72,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         if (uri != null) saveImage(uri, target)
     }
 
-    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onResume() {
         super.onResume()
@@ -91,11 +88,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
 
     private fun enableAutoFold() {
         val ctx = requireContext()
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         FoldWatchService.start(ctx)
         if (!Settings.canDrawOverlays(ctx)) {
             toast("Autorise « Horloge Fold » à s'afficher par-dessus les autres applis")

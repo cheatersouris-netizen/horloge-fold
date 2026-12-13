@@ -5,6 +5,9 @@
     <PreferenceCategory android:title="Lancer" app:iconSpaceReserved="false">
         <Preference android:key="launch" android:title="Revenir à l'horloge"
             android:summary="Appui long sur l'horloge pour ouvrir ces réglages" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="auto_fold" android:title="Lancer quand le téléphone est plié à 90°"
+            android:defaultValue="false"
+            android:summary="Si le téléphone est en veille ou verrouillé. Petit service en arrière-plan, très léger" app:iconSpaceReserved="false" />
         <Preference android:key="tile" android:title="Ajouter la tuile aux réglages rapides"
             android:summary="Pour lancer l'horloge en un geste, même verrouillé" app:iconSpaceReserved="false" />
         <Preference android:key="dream_settings" android:title="Économiseur d'écran Android"

@@ -25,11 +25,17 @@ class ClockDream : DreamService() {
 
     override fun onDreamingStarted() {
         super.onDreamingStarted()
+        active = true
         host?.start(useHingeSensor = true)
     }
 
     override fun onDreamingStopped() {
         host?.stop()
+        active = false
         super.onDreamingStopped()
+    }
+
+    companion object {
+        @Volatile var active = false
     }
 }

@@ -28,6 +28,15 @@
             android:icon="@drawable/ic_battery" android:summary="Pourcentage, avec un éclair pendant la charge" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="Appels">
+        <SwitchPreferenceCompat android:key="call_preview" android:title="Aperçu des appels" android:defaultValue="true"
+            android:icon="@drawable/ic_call"
+            android:summary="Nom, durée et boutons de l'appel en cours, sur l'horloge" />
+        <Preference android:key="call_access" android:title="Accès aux notifications" android:dependency="call_preview"
+            android:icon="@drawable/ic_bell"
+            android:summary="Pour lire la notification d'appel (Téléphone, WhatsApp, Discord…)" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Images">
         <SwitchPreferenceCompat android:key="side_on" android:title="Image à côté de l'horloge" android:defaultValue="false"
             android:icon="@drawable/ic_image" />

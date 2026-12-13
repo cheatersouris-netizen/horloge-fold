@@ -24,6 +24,9 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
     private var running = false
     private var sensorOn = false
     private var chargingOverride: Boolean? = null
+    private val callObserver: (CallInfo?) -> Unit = { info ->
+        layout.setCall(if (prefs.getBoolean("call_preview", true)) info else null)
+    }
     private val battery = ctx.getSystemService(BatteryManager::class.java)
 
     private val receiver = object : BroadcastReceiver() {
@@ -67,6 +70,8 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
                 sensorOn = true
             }
         }
+        CallState.observe(callObserver)
+        callObserver(CallState.current)
         tick()
         updateFold()
     }
@@ -74,6 +79,7 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
     fun stop() {
         if (!running) return
         running = false
+        CallState.remove(callObserver)
         try { ctx.unregisterReceiver(receiver) } catch (_: Exception) {}
         if (sensorOn) { sensorManager?.unregisterListener(hingeListener); sensorOn = false }
     }

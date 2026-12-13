@@ -17,6 +17,8 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
     val clock = ClockView(ctx)
     private val side = ImageView(ctx)
     private val bottom = ImageView(ctx)
+    private val call = CallPanel(ctx).apply { visibility = View.GONE }
+    private var callOn = false
     private var sideBmp: Bitmap? = null
     private var bottomBmp: Bitmap? = null
     private var sideRight = true
@@ -38,6 +40,16 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         addView(clock)
         addView(side)
         addView(bottom)
+        addView(call)
+    }
+
+    /** Affiche ou retire l'aperçu d'appel. */
+    fun setCall(info: CallInfo?) {
+        call.style(clock.color, clock.dim)
+        call.bind(info)
+        callOn = info != null
+        updateVisibility()
+        requestLayout()
     }
 
     fun applyPrefs(p: SharedPreferences) {
@@ -72,6 +84,7 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         if (!shift) {
             for (v in listOf(clock, side, bottom)) { v.translationX = 0f; v.translationY = 0f }
         }
+        call.style(clock.color, clock.dim)
         updateVisibility()
         requestLayout()
         clock.invalidate()
@@ -84,7 +97,7 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
 
     private fun updateVisibility() {
         side.visibility = if (sideBmp != null) View.VISIBLE else View.GONE
-        bottom.visibility = if (bottomBmp != null && folded) View.VISIBLE else View.GONE
+        bottom.visibility = if (bottomBmp != null && folded && !callOn) View.VISIBLE else View.GONE
     }
 
     /** Appelé chaque minute. */
@@ -113,7 +126,11 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val w = r - l
         val h = b - t
-        val topH = if (folded) (h * hingeFrac).toInt() else h
+        val topH = when {
+            folded -> (h * hingeFrac).toInt()
+            callOn -> (h * 0.6f).toInt()
+            else -> h
+        }
         val gap = if (folded) (h * 0.03f).toInt() else 0
         val pad = (min(w, h) * 0.03f).toInt()
         var cl = 0
@@ -131,6 +148,10 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         place(clock, cl, 0, cr, topH - gap)
         if (bottom.visibility == View.VISIBLE) {
             place(bottom, pad, topH + gap + pad, w - pad, h - pad)
+        }
+        if (callOn) {
+            // Plié : sur la partie posée à plat. À plat : sous l'horloge.
+            place(call, pad, topH + gap, w - pad, h - pad)
         }
     }
 

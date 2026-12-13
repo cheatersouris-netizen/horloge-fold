@@ -61,7 +61,7 @@
             android:summary="Sous la luminosité minimale, l'horloge elle-même devient plus sombre" />
         <SwitchPreferenceCompat android:key="shift" android:title="Anti-marquage OLED" android:defaultValue="true"
             android:icon="@drawable/ic_grid"
-            android:summary="Décale l'horloge de quelques pixels chaque minute" />
+            android:summary="Décale l'horloge et les images de quelques pixels chaque minute" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Lancement">

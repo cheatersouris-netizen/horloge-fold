@@ -1,7 +1,14 @@
 <resources>
-    <style name="Theme.Reglages" parent="Theme.AppCompat.DayNight.DarkActionBar">
-        <item name="colorPrimary">#1B1B1B</item>
-        <item name="colorAccent">#FFB347</item>
+    <style name="Theme.Reglages" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="preferenceTheme">@style/PrefTheme</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="PrefTheme" parent="PreferenceThemeOverlay">
+        <item name="switchPreferenceCompatStyle">@style/PrefSwitch</item>
+    </style>
+    <style name="PrefSwitch" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:widgetLayout">@layout/pref_material_switch</item>
     </style>
     <style name="Theme.Horloge" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>

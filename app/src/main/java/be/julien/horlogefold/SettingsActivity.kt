@@ -15,6 +15,14 @@ import android.provider.Settings
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.preference.SwitchPreferenceCompat
+import android.content.SharedPreferences
+import android.view.View
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.color.DynamicColors
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,16 +34,40 @@ import kotlin.math.max
 
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        DynamicColors.applyToActivityIfAvailable(this)
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
-                .replace(android.R.id.content, SettingsFragment())
+                .replace(R.id.settings, SettingsFragment())
                 .commit()
         }
     }
 }
 
-class SettingsFragment : PreferenceFragmentCompat() {
+class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPreferenceChangeListener {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        listView.clipToPadding = false
+        ViewCompat.setOnApplyWindowInsetsListener(listView) { v, insets ->
+            v.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
+            insets
+        }
+    }
+
+    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = refreshPreviewCard()
+
+    private fun refreshPreviewCard() {
+        findPreference<PreviewPreference>("preview")?.refresh()
+    }
+
+    override fun onPause() {
+        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
+        super.onPause()
+    }
+
     private var target = "side.png"
 
     private val picker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -46,6 +78,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onResume() {
         super.onResume()
+        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
+        refreshPreviewCard()
         val sw = findPreference<SwitchPreferenceCompat>("auto_fold") ?: return
         if (sw.isChecked) {
             FoldWatchService.start(requireContext())
@@ -73,7 +107,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.prefs, rootKey)
-        click("launch") {
+        click("preview") {
             startActivity(Intent(requireContext(), ClockActivity::class.java))
             requireActivity().finish()
         }
@@ -104,7 +138,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val f = File(requireContext().filesDir, file)
         val bmp = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
         if (bmp == null) {
-            pref.icon = null
+            pref.setIcon(R.drawable.ic_image)
             pref.summary = "Aucune image choisie"
             return
         }
@@ -138,6 +172,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             File(ctx.filesDir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             toast("Image enregistrée")
             refreshPreview(if (name == "side.png") "pick_side" else "pick_bottom", name)
+            refreshPreviewCard()
         } catch (e: Exception) {
             toast("Impossible de lire cette image")
         }

@@ -84,9 +84,10 @@ class CallPanel(ctx: Context) : LinearLayout(ctx) {
             b.gravity = Gravity.CENTER
             b.minHeight = dp(48f).toInt()
             b.setPadding(dp(22f).toInt(), 0, dp(22f).toInt(), 0)
+            val stroke = (color and 0x00FFFFFF) or 0x66000000
             b.background = GradientDrawable().apply {
                 cornerRadius = dp(24f)
-                setStroke(dp(1f).toInt(), (color and 0x00FFFFFF) or 0x66000000)
+                setStroke(dp(1f).toInt(), stroke)
             }
             b.setOnClickListener { send(a) }
             buttons.addView(b, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {

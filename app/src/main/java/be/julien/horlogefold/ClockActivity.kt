@@ -16,9 +16,17 @@ class ClockActivity : Activity() {
     private lateinit var layout: ClockLayout
     private lateinit var host: ClockHost
     private lateinit var tracker: WindowInfoTrackerCallbackAdapter
+    private var auto = false
+    private var sawHalfOpen = false
 
     private val foldListener = Consumer<WindowLayoutInfo> { info ->
         val f = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+        if (f?.state == FoldingFeature.State.HALF_OPENED) {
+            sawHalfOpen = true
+        } else if (auto && sawHalfOpen) {
+            // Lancée automatiquement : se ferme quand on déplie complètement ou qu'on referme
+            finish()
+        }
         if (f != null && f.state == FoldingFeature.State.HALF_OPENED &&
             f.orientation == FoldingFeature.Orientation.HORIZONTAL
         ) {
@@ -40,6 +48,7 @@ class ClockActivity : Activity() {
             it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         host = ClockHost(this, layout)
+        auto = intent?.getBooleanExtra(EXTRA_AUTO, false) == true
         tracker = WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(this))
         layout.setOnLongClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -47,8 +56,16 @@ class ClockActivity : Activity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        auto = intent.getBooleanExtra(EXTRA_AUTO, false)
+        sawHalfOpen = false
+    }
+
     override fun onStart() {
         super.onStart()
+        visible = true
         tracker.addWindowLayoutInfoListener(this, mainExecutor, foldListener)
         host.start(useHingeSensor = false)
         Power.apply(window, this)
@@ -57,6 +74,12 @@ class ClockActivity : Activity() {
     override fun onStop() {
         tracker.removeWindowLayoutInfoListener(foldListener)
         host.stop()
+        visible = false
         super.onStop()
+    }
+
+    companion object {
+        const val EXTRA_AUTO = "auto"
+        @Volatile var visible = false
     }
 }

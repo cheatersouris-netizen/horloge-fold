@@ -12,6 +12,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.preference.SwitchPreferenceCompat
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +42,35 @@ class SettingsFragment : PreferenceFragmentCompat() {
         if (uri != null) saveImage(uri, target)
     }
 
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onResume() {
+        super.onResume()
+        val sw = findPreference<SwitchPreferenceCompat>("auto_fold") ?: return
+        if (sw.isChecked) {
+            FoldWatchService.start(requireContext())
+            sw.summary = if (Settings.canDrawOverlays(requireContext()))
+                "Actif. Si le téléphone est en veille ou verrouillé"
+            else "Il manque l'autorisation « Afficher par-dessus les autres applis » : désactive puis réactive pour la donner"
+        }
+    }
+
+    private fun enableAutoFold() {
+        val ctx = requireContext()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        FoldWatchService.start(ctx)
+        if (!Settings.canDrawOverlays(ctx)) {
+            toast("Autorise « Horloge Fold » à s'afficher par-dessus les autres applis")
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
+            )
+        }
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.prefs, rootKey)
         click("launch") {
@@ -53,6 +85,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
         }
         click("tile") { addTile() }
+        findPreference<SwitchPreferenceCompat>("auto_fold")?.setOnPreferenceChangeListener { pref, v ->
+            if (v as Boolean) {
+                enableAutoFold()
+            } else {
+                FoldWatchService.stop(requireContext())
+                pref.summary = "Si le téléphone est en veille ou verrouillé. Petit service en arrière-plan, très léger"
+            }
+            true
+        }
         refreshPreview("pick_side", "side.png")
         refreshPreview("pick_bottom", "bottom.png")
     }

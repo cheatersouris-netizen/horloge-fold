@@ -1,0 +1,113 @@
+package be.julien.horlogefold
+
+import android.app.AlarmManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
+import android.view.Display
+import android.view.Window
+import androidx.core.content.ContextCompat
+import androidx.preference.PreferenceManager
+
+/** Logique partagée entre l'appli et l'économiseur d'écran. */
+class ClockHost(private val ctx: Context, val layout: ClockLayout) {
+    private val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+    private var windowFolded: Boolean? = null
+    private var sensorFolded = false
+    private var running = false
+    private var sensorOn = false
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) = tick()
+    }
+
+    private val sensorManager = ctx.getSystemService(SensorManager::class.java)
+    private val hingeListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            sensorFolded = e.values[0] in 30f..150f
+            updateFold()
+        }
+        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    }
+
+    /** Le capteur de charnière sert quand l'API de pliage n'est pas disponible (économiseur d'écran). */
+    fun start(useHingeSensor: Boolean) {
+        if (running) stop()
+        running = true
+        layout.applyPrefs(prefs)
+        val f = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+        }
+        ContextCompat.registerReceiver(ctx, receiver, f, ContextCompat.RECEIVER_EXPORTED)
+        if (useHingeSensor) {
+            val s = sensorManager?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
+            if (s != null) {
+                sensorManager.registerListener(hingeListener, s, SensorManager.SENSOR_DELAY_NORMAL)
+                sensorOn = true
+            }
+        }
+        tick()
+        updateFold()
+    }
+
+    fun stop() {
+        if (!running) return
+        running = false
+        try { ctx.unregisterReceiver(receiver) } catch (_: Exception) {}
+        if (sensorOn) { sensorManager?.unregisterListener(hingeListener); sensorOn = false }
+    }
+
+    fun setWindowFold(folded: Boolean, frac: Float) {
+        windowFolded = folded
+        layout.hingeFrac = frac.coerceIn(0.3f, 0.7f)
+        updateFold()
+    }
+
+    private fun updateFold() {
+        layout.folded = when (prefs.getString("fold_mode", "auto")) {
+            "always" -> true
+            "never" -> false
+            else -> windowFolded ?: sensorFolded
+        }
+    }
+
+    fun tick() = layout.tick(Alarm.next(ctx))
+}
+
+object Alarm {
+    fun next(ctx: Context): Long? =
+        ctx.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
+
+    fun soon(ctx: Context, hours: Int): Boolean {
+        val t = next(ctx) ?: return false
+        val d = t - System.currentTimeMillis()
+        return d in 0..hours * 3_600_000L
+    }
+}
+
+object Power {
+    /** Luminosité basse + fréquence d'écran la plus basse possible. */
+    fun apply(w: Window, ctx: Context) {
+        val p = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val lp = w.attributes
+        lp.screenBrightness = p.getInt("brightness", 15).coerceIn(1, 100) / 100f
+        val d = ctx.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+        if (d != null) {
+            val cur = d.mode
+            d.supportedModes
+                .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .minByOrNull { it.refreshRate }
+                ?.let { lp.preferredDisplayModeId = it.modeId }
+        }
+        w.attributes = lp
+    }
+}

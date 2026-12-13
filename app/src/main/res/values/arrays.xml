@@ -1,0 +1,12 @@
+<resources>
+    <string-array name="style_n"><item>Digitale</item><item>Analogique</item></string-array>
+    <string-array name="style_v"><item>digital</item><item>analog</item></string-array>
+    <string-array name="pos_n"><item>À gauche</item><item>Au centre</item><item>À droite</item></string-array>
+    <string-array name="pos_v"><item>left</item><item>center</item><item>right</item></string-array>
+    <string-array name="side_n"><item>À gauche</item><item>À droite</item></string-array>
+    <string-array name="side_v"><item>left</item><item>right</item></string-array>
+    <string-array name="color_n"><item>Blanc chaud</item><item>Gris</item><item>Ambre</item><item>Rouge (nuit)</item></string-array>
+    <string-array name="color_v"><item>blanc</item><item>gris</item><item>ambre</item><item>rouge</item></string-array>
+    <string-array name="fold_n"><item>Automatique</item><item>Toujours plié</item><item>Jamais (plein écran)</item></string-array>
+    <string-array name="fold_v"><item>auto</item><item>always</item><item>never</item></string-array>
+</resources>

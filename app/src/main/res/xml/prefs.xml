@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="Lancer" app:iconSpaceReserved="false">
+        <Preference android:key="launch" android:title="Lancer l'horloge"
+            android:summary="Appui long sur l'horloge pour revenir ici" app:iconSpaceReserved="false" />
+        <Preference android:key="tile" android:title="Ajouter la tuile aux réglages rapides"
+            android:summary="Pour lancer l'horloge en un geste, même verrouillé" app:iconSpaceReserved="false" />
+        <Preference android:key="dream_settings" android:title="Économiseur d'écran Android"
+            android:summary="Choisis « Horloge Fold » pour qu'elle démarre toute seule pendant la charge" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Horloge" app:iconSpaceReserved="false">
+        <ListPreference android:key="style" android:title="Type d'horloge" android:defaultValue="digital"
+            android:entries="@array/style_n" android:entryValues="@array/style_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <ListPreference android:key="pos" android:title="Position" android:defaultValue="center"
+            android:entries="@array/pos_n" android:entryValues="@array/pos_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="size" android:title="Taille (%)" android:defaultValue="85"
+            android:max="100" app:min="30" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
+        <ListPreference android:key="color" android:title="Couleur" android:defaultValue="blanc"
+            android:entries="@array/color_n" android:entryValues="@array/color_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="date" android:title="Afficher la date" android:defaultValue="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="alarm" android:title="Afficher le prochain réveil" android:defaultValue="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Batterie" app:iconSpaceReserved="false">
+        <SeekBarPreference android:key="brightness" android:title="Luminosité de l'horloge (%)" android:defaultValue="15"
+            android:max="100" app:min="1" app:showSeekBarValue="true"
+            android:summary="Plus c'est bas, moins ça consomme" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="shift" android:title="Anti-marquage OLED" android:defaultValue="true"
+            android:summary="Décale l'horloge de quelques pixels chaque minute" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="dream_alarm_only" android:title="Économiseur seulement si un réveil est programmé"
+            android:defaultValue="false"
+            android:summary="Dans les 12 prochaines heures, sinon l'écran s'éteint normalement" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Image sur le côté" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:key="side_on" android:title="Afficher une image à côté de l'horloge" android:defaultValue="false" app:iconSpaceReserved="false" />
+        <Preference android:key="pick_side" android:title="Choisir l'image" android:dependency="side_on" app:iconSpaceReserved="false" />
+        <ListPreference android:key="side_pos" android:title="Côté" android:defaultValue="right" android:dependency="side_on"
+            android:entries="@array/side_n" android:entryValues="@array/side_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="side_alpha" android:title="Opacité (%)" android:defaultValue="70" android:dependency="side_on"
+            android:max="100" app:min="10" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Image en bas (partie posée à plat)" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:key="bottom_on" android:title="Afficher une image en bas" android:defaultValue="false"
+            android:summary="Consomme plus : à garder pour quand la batterie importe peu" app:iconSpaceReserved="false" />
+        <Preference android:key="pick_bottom" android:title="Choisir l'image" android:dependency="bottom_on" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="bottom_alpha" android:title="Opacité (%)" android:defaultValue="60" android:dependency="bottom_on"
+            android:max="100" app:min="10" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Pliage" app:iconSpaceReserved="false">
+        <ListPreference android:key="fold_mode" android:title="Mode plié" android:defaultValue="auto"
+            android:entries="@array/fold_n" android:entryValues="@array/fold_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

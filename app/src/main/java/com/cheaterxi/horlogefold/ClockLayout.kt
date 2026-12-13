@@ -69,7 +69,9 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         bottom.setImageBitmap(bottomBmp)
         side.alpha = p.getInt("side_alpha", 70) / 100f * clock.dim
         bottom.alpha = p.getInt("bottom_alpha", 60) / 100f * clock.dim
-        if (!shift) { clock.translationX = 0f; clock.translationY = 0f }
+        if (!shift) {
+            for (v in listOf(clock, side, bottom)) { v.translationX = 0f; v.translationY = 0f }
+        }
         updateVisibility()
         requestLayout()
         clock.invalidate()
@@ -91,9 +93,12 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         clock.charging = charging
         clock.level = level
         if (shift) {
+            // Anti-marquage : l'horloge et les images bougent chacune de quelques pixels
             val d = min(width, height) * 0.012f
-            clock.translationX = Random.nextInt(-1, 2) * d
-            clock.translationY = Random.nextInt(-1, 2) * d
+            for (v in listOf(clock, side, bottom)) {
+                v.translationX = Random.nextInt(-1, 2) * d
+                v.translationY = Random.nextInt(-1, 2) * d
+            }
         }
         clock.invalidate()
     }

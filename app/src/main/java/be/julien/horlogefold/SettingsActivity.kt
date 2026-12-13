@@ -21,6 +21,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.DynamicColors
+import android.service.notification.NotificationListenerService
+import androidx.core.app.NotificationManagerCompat
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,8 +75,26 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
     }
 
 
+    private fun listenerGranted() =
+        NotificationManagerCompat.getEnabledListenerPackages(requireContext()).contains(requireContext().packageName)
+
+    private fun openListenerSettings() {
+        val cn = ComponentName(requireContext(), CallListener::class.java)
+        try {
+            startActivity(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, cn.flattenToString())
+            )
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        findPreference<Preference>("call_access")?.summary =
+            if (listenerGranted()) "Autorisé"
+            else "Pas encore autorisé : touche pour l'activer"
         preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
         refreshPreviewCard()
         val sw = findPreference<SwitchPreferenceCompat>("auto_fold") ?: return
@@ -111,6 +131,14 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             }
         }
         click("tile") { addTile() }
+        click("call_access") { openListenerSettings() }
+        findPreference<SwitchPreferenceCompat>("call_preview")?.setOnPreferenceChangeListener { _, v ->
+            if (v as Boolean) {
+                if (!listenerGranted()) openListenerSettings()
+                else NotificationListenerService.requestRebind(ComponentName(requireContext(), CallListener::class.java))
+            }
+            true
+        }
         findPreference<SwitchPreferenceCompat>("auto_fold")?.setOnPreferenceChangeListener { pref, v ->
             if (v as Boolean) {
                 enableAutoFold()

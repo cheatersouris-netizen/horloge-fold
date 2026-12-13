@@ -3,8 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="Lancer" app:iconSpaceReserved="false">
-        <Preference android:key="launch" android:title="Lancer l'horloge"
-            android:summary="Appui long sur l'horloge pour revenir ici" app:iconSpaceReserved="false" />
+        <Preference android:key="launch" android:title="Revenir à l'horloge"
+            android:summary="Appui long sur l'horloge pour ouvrir ces réglages" app:iconSpaceReserved="false" />
         <Preference android:key="tile" android:title="Ajouter la tuile aux réglages rapides"
             android:summary="Pour lancer l'horloge en un geste, même verrouillé" app:iconSpaceReserved="false" />
         <Preference android:key="dream_settings" android:title="Économiseur d'écran Android"
@@ -25,12 +25,17 @@
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="date" android:title="Afficher la date" android:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="alarm" android:title="Afficher le prochain réveil" android:defaultValue="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="battery" android:title="Afficher la batterie"
+            android:summary="Icône avec un éclair quand le téléphone charge" android:defaultValue="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Batterie" app:iconSpaceReserved="false">
         <SeekBarPreference android:key="brightness" android:title="Luminosité de l'horloge (%)" android:defaultValue="15"
             android:max="100" app:min="1" app:showSeekBarValue="true"
-            android:summary="Plus c'est bas, moins ça consomme" app:iconSpaceReserved="false" />
+            android:summary="Les premiers pour cent descendent bien plus bas qu'avant" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="dim" android:title="Assombrir encore (%)" android:defaultValue="100"
+            android:max="100" app:min="5" app:showSeekBarValue="true"
+            android:summary="Sous la luminosité minimale : l'horloge elle-même devient plus sombre" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="shift" android:title="Anti-marquage OLED" android:defaultValue="true"
             android:summary="Décale l'horloge de quelques pixels chaque minute" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="dream_alarm_only" android:title="Économiseur seulement si un réveil est programmé"

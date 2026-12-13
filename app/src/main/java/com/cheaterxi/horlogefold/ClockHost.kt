@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.BatteryManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -22,9 +23,18 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
     private var sensorFolded = false
     private var running = false
     private var sensorOn = false
+    private var chargingOverride: Boolean? = null
+    private val battery = ctx.getSystemService(BatteryManager::class.java)
 
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = tick()
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_POWER_CONNECTED -> chargingOverride = true
+                Intent.ACTION_POWER_DISCONNECTED -> chargingOverride = false
+                else -> chargingOverride = null
+            }
+            tick()
+        }
     }
 
     private val sensorManager = ctx.getSystemService(SensorManager::class.java)
@@ -46,6 +56,8 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
         ContextCompat.registerReceiver(ctx, receiver, f, ContextCompat.RECEIVER_EXPORTED)
         if (useHingeSensor) {
@@ -80,7 +92,11 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
         }
     }
 
-    fun tick() = layout.tick(Alarm.next(ctx))
+    fun tick() {
+        val charging = chargingOverride ?: (battery?.isCharging ?: false)
+        val level = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        layout.tick(Alarm.next(ctx), charging, if (level in 0..100) level else -1)
+    }
 }
 
 object Alarm {
@@ -99,7 +115,9 @@ object Power {
     fun apply(w: Window, ctx: Context) {
         val p = PreferenceManager.getDefaultSharedPreferences(ctx)
         val lp = w.attributes
-        lp.screenBrightness = p.getInt("brightness", 15).coerceIn(1, 100) / 100f
+        // Courbe quadratique : 1 % du curseur = 0,01 % de luminosité, le plus bas permis par l'écran
+        val v = p.getInt("brightness", 15).coerceIn(1, 100) / 100f
+        lp.screenBrightness = (v * v).coerceAtLeast(0.0001f)
         val d = ctx.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
         if (d != null) {
             val cur = d.mode

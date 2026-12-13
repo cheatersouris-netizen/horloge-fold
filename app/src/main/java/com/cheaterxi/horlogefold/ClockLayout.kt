@@ -58,6 +58,8 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         )
         clock.showDate = p.getBoolean("date", true)
         clock.showAlarm = p.getBoolean("alarm", true)
+        clock.showBattery = p.getBoolean("battery", true)
+        clock.dim = p.getInt("dim", 100) / 100f
         shift = p.getBoolean("shift", true)
         sideRight = p.getString("side_pos", "right") == "right"
 
@@ -65,8 +67,8 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         bottomBmp = if (p.getBoolean("bottom_on", false)) load("bottom.png") else null
         side.setImageBitmap(sideBmp)
         bottom.setImageBitmap(bottomBmp)
-        side.alpha = p.getInt("side_alpha", 70) / 100f
-        bottom.alpha = p.getInt("bottom_alpha", 60) / 100f
+        side.alpha = p.getInt("side_alpha", 70) / 100f * clock.dim
+        bottom.alpha = p.getInt("bottom_alpha", 60) / 100f * clock.dim
         if (!shift) { clock.translationX = 0f; clock.translationY = 0f }
         updateVisibility()
         requestLayout()
@@ -84,8 +86,10 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
     }
 
     /** Appelé chaque minute. */
-    fun tick(nextAlarm: Long?) {
+    fun tick(nextAlarm: Long?, charging: Boolean, level: Int) {
         clock.nextAlarm = nextAlarm
+        clock.charging = charging
+        clock.level = level
         if (shift) {
             val d = min(width, height) * 0.012f
             clock.translationX = Random.nextInt(-1, 2) * d

@@ -4,6 +4,8 @@ import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -39,7 +41,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.prefs, rootKey)
-        click("launch") { startActivity(Intent(requireContext(), ClockActivity::class.java)) }
+        click("launch") {
+            startActivity(Intent(requireContext(), ClockActivity::class.java))
+            requireActivity().finish()
+        }
         click("pick_side") { target = "side.png"; pick() }
         click("pick_bottom") { target = "bottom.png"; pick() }
         click("dream_settings") {
@@ -48,6 +53,26 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
         }
         click("tile") { addTile() }
+        refreshPreview("pick_side", "side.png")
+        refreshPreview("pick_bottom", "bottom.png")
+    }
+
+    /** Miniature de l'image choisie, affichée à gauche de « Choisir l'image ». */
+    private fun refreshPreview(key: String, file: String) {
+        val pref = findPreference<Preference>(key) ?: return
+        val f = File(requireContext().filesDir, file)
+        val bmp = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
+        if (bmp == null) {
+            pref.icon = null
+            pref.summary = "Aucune image choisie"
+            return
+        }
+        val m = 160f / max(bmp.width, bmp.height)
+        val thumb = Bitmap.createScaledBitmap(
+            bmp, (bmp.width * m).toInt().coerceAtLeast(1), (bmp.height * m).toInt().coerceAtLeast(1), true
+        )
+        pref.icon = BitmapDrawable(resources, thumb)
+        pref.summary = "Touche pour changer d'image"
     }
 
     private fun click(key: String, action: () -> Unit) {
@@ -71,6 +96,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
             File(ctx.filesDir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             toast("Image enregistrée")
+            refreshPreview(if (name == "side.png") "pick_side" else "pick_bottom", name)
         } catch (e: Exception) {
             toast("Impossible de lire cette image")
         }

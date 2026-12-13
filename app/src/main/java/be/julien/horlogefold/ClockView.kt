@@ -3,6 +3,7 @@ package be.julien.horlogefold
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.text.format.DateFormat
 import android.view.View
@@ -21,29 +22,38 @@ class ClockView(ctx: Context) : View(ctx) {
     var align = 0 // -1 gauche, 0 centre, 1 droite
     var scale = 0.85f
     var color = 0xFFE8E6E1.toInt()
+    var dim = 1f // atténuation logicielle des couleurs (moins de lumière émise par l'OLED)
     var showDate = true
     var showAlarm = true
+    var showBattery = true
     var nextAlarm: Long? = null
+    var charging = false
+    var level = -1
 
     private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
     }
     private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        textAlign = Paint.Align.LEFT
     }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
+    private val bolt = Path()
     private val dateFmt = SimpleDateFormat("EEE d MMM", Locale.getDefault())
 
     private fun subText(): String {
         val parts = mutableListOf<String>()
+        if (showBattery && level >= 0) parts += "$level %"
         if (showDate) parts += dateFmt.format(Date())
         val a = nextAlarm
         if (showAlarm && a != null) parts += "réveil " + DateFormat.getTimeFormat(context).format(Date(a))
         return parts.joinToString("   ·   ")
     }
+
+    private fun alphaOf(base: Int) = (base * dim.coerceIn(0.02f, 1f)).toInt().coerceIn(1, 255)
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat()
@@ -53,15 +63,17 @@ class ClockView(ctx: Context) : View(ctx) {
         val pad = min(w, h) * 0.05f
         val sub = subText()
         small.color = color
-        small.alpha = 160
+        small.alpha = alphaOf(160)
         small.textSize = (min(w, h) * 0.055f).coerceIn(24f, 56f)
-        val subH = if (sub.isEmpty()) 0f else small.textSize * 2f
+        val hasSub = sub.isNotEmpty() || showBattery
+        val subH = if (hasSub) small.textSize * 2f else 0f
         val s = scale.coerceIn(0.3f, 1f)
 
         if (!analog) {
             val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
             val txt = DateFormat.format(pattern, cal).toString()
             big.color = color
+            big.alpha = alphaOf(255)
             big.textSize = 100f
             val ratio = big.measureText(txt) / 100f
             val size = min((w - 2 * pad) / ratio, (h - 2 * pad - subH) / 0.74f) * s
@@ -75,18 +87,13 @@ class ClockView(ctx: Context) : View(ctx) {
                 else -> (w - tw) / 2f
             }
             c.drawText(txt, x, top + capH, big)
-            if (sub.isNotEmpty()) {
-                small.textAlign = when (align) {
-                    -1 -> Paint.Align.LEFT
-                    1 -> Paint.Align.RIGHT
-                    else -> Paint.Align.CENTER
-                }
-                val sx = when (align) {
+            if (hasSub) {
+                val anchor = when (align) {
                     -1 -> pad + size * 0.04f
                     1 -> w - pad
                     else -> w / 2f
                 }
-                c.drawText(sub, sx, top + capH + small.textSize * 1.7f, small)
+                drawSub(c, sub, anchor, top + capH + small.textSize * 1.7f, align)
             }
         } else {
             val r = min(w - 2 * pad, h - 2 * pad - subH) / 2f * s
@@ -97,6 +104,7 @@ class ClockView(ctx: Context) : View(ctx) {
             }
             val cy = (h - 2 * r - subH) / 2f + r
             line.color = color
+            line.alpha = alphaOf(255)
             line.style = Paint.Style.STROKE
             for (i in 0 until 12) {
                 val a = Math.toRadians(i * 30.0)
@@ -115,11 +123,56 @@ class ClockView(ctx: Context) : View(ctx) {
             line.style = Paint.Style.FILL
             c.drawCircle(cx, cy, max(4f, r * 0.03f), line)
             line.style = Paint.Style.STROKE
-            if (sub.isNotEmpty()) {
-                small.textAlign = Paint.Align.CENTER
-                c.drawText(sub, cx, cy + r + small.textSize * 1.6f, small)
-            }
+            if (hasSub) drawSub(c, sub, cx, cy + r + small.textSize * 1.6f, 0)
         }
+    }
+
+    /** Ligne du bas : icône de batterie (éclair si en charge) puis le texte. */
+    private fun drawSub(c: Canvas, sub: String, anchor: Float, baseline: Float, al: Int) {
+        val sz = small.textSize
+        val bw = if (showBattery) sz * 1.5f else 0f
+        val gap = if (showBattery && sub.isNotEmpty()) sz * 0.5f else 0f
+        val total = bw + gap + small.measureText(sub)
+        var x = when (al) {
+            -1 -> anchor
+            1 -> anchor - total
+            else -> anchor - total / 2f
+        }
+        if (showBattery) {
+            drawBattery(c, x, baseline, sz)
+            x += bw + gap
+        }
+        if (sub.isNotEmpty()) c.drawText(sub, x, baseline, small)
+    }
+
+    private fun drawBattery(c: Canvas, x: Float, baseline: Float, sz: Float) {
+        val bw = sz * 1.3f
+        val bh = sz * 0.66f
+        val top = baseline - bh - sz * 0.02f
+        line.color = color
+        line.alpha = alphaOf(if (charging) 220 else 140)
+        line.style = Paint.Style.STROKE
+        line.strokeWidth = max(1.5f, sz * 0.07f)
+        c.drawRoundRect(x, top, x + bw, top + bh, sz * 0.12f, sz * 0.12f, line)
+        line.style = Paint.Style.FILL
+        c.drawRect(x + bw, top + bh * 0.3f, x + bw + sz * 0.12f, top + bh * 0.7f, line)
+        if (charging) {
+            val cx = x + bw / 2f
+            bolt.reset()
+            bolt.moveTo(cx + sz * 0.08f, top + bh * 0.1f)
+            bolt.lineTo(cx - sz * 0.22f, top + bh * 0.56f)
+            bolt.lineTo(cx - sz * 0.01f, top + bh * 0.56f)
+            bolt.lineTo(cx - sz * 0.08f, top + bh * 0.9f)
+            bolt.lineTo(cx + sz * 0.22f, top + bh * 0.44f)
+            bolt.lineTo(cx + sz * 0.01f, top + bh * 0.44f)
+            bolt.close()
+            c.drawPath(bolt, line)
+        } else if (level >= 0) {
+            val inset = sz * 0.14f
+            val fw = (bw - 2 * inset) * (level.coerceIn(0, 100) / 100f)
+            c.drawRect(x + inset, top + inset, x + inset + fw, top + bh - inset, line)
+        }
+        line.style = Paint.Style.STROKE
     }
 
     private fun hand(c: Canvas, cx: Float, cy: Float, deg: Double, len: Float, width: Float) {

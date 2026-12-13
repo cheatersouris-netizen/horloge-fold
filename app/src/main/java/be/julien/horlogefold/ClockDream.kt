@@ -16,7 +16,7 @@ class ClockDream : DreamService() {
         }
         isInteractive = false
         isFullscreen = true
-        isScreenBright = p.getInt("brightness", 15) > 10
+        isScreenBright = p.getInt("brightness", 15) > 30
         val l = ClockLayout(this)
         setContentView(l)
         host = ClockHost(this, l)

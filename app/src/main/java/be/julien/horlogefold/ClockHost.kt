@@ -51,7 +51,7 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
         if (useHingeSensor) {
             val s = sensorManager?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
             if (s != null) {
-                sensorManager.registerListener(hingeListener, s, SensorManager.SENSOR_DELAY_NORMAL)
+                sensorManager?.registerListener(hingeListener, s, SensorManager.SENSOR_DELAY_NORMAL)
                 sensorOn = true
             }
         }

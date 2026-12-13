@@ -8,6 +8,9 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -16,6 +19,7 @@ import androidx.window.java.layout.WindowInfoTrackerCallbackAdapter
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
+import kotlin.math.abs
 
 class ClockActivity : Activity() {
     private lateinit var layout: ClockLayout
@@ -66,8 +70,34 @@ class ClockActivity : Activity() {
         host = ClockHost(this, layout)
         auto = intent?.getBooleanExtra(EXTRA_AUTO, false) == true
         tracker = WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(this))
-        layout.setOnLongClickListener {
+        // Tap simple : on retire l'horloge comme un habillage (retour à l'écran de verrouillage).
+        // Appui maintenu 1,5 s : réglages.
+        val slop = ViewConfiguration.get(this).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var longDone = false
+        val openSettings = Runnable {
+            longDone = true
+            layout.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        layout.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.x; downY = e.y; longDone = false
+                    v.postDelayed(openSettings, 1_500L)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (abs(e.x - downX) > slop || abs(e.y - downY) > slop) v.removeCallbacks(openSettings)
+                }
+                MotionEvent.ACTION_UP -> {
+                    v.removeCallbacks(openSettings)
+                    val tap = !longDone && e.eventTime - e.downTime < 400 &&
+                        abs(e.x - downX) <= slop && abs(e.y - downY) <= slop
+                    if (tap) finishAndRemoveTask()
+                }
+                MotionEvent.ACTION_CANCEL -> v.removeCallbacks(openSettings)
+            }
             true
         }
     }

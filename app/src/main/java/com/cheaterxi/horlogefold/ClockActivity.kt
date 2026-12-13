@@ -1,6 +1,11 @@
 package com.cheaterxi.horlogefold
 
 import android.app.Activity
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowInsets
@@ -18,6 +23,17 @@ class ClockActivity : Activity() {
     private lateinit var tracker: WindowInfoTrackerCallbackAdapter
     private var auto = false
     private var sawHalfOpen = false
+    private var wasLocked = false
+
+    /** Comme un habillage de l'écran de verrouillage : au déverrouillage, on rend la main. */
+    private val lockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_SCREEN_OFF -> wasLocked = true
+                Intent.ACTION_USER_PRESENT -> if (wasLocked) finishAndRemoveTask()
+            }
+        }
+    }
 
     private val foldListener = Consumer<WindowLayoutInfo> { info ->
         val f = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
@@ -66,6 +82,15 @@ class ClockActivity : Activity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        if (getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) wasLocked = true
+        ContextCompat.registerReceiver(
+            this, lockReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_EXPORTED
+        )
         tracker.addWindowLayoutInfoListener(this, mainExecutor, foldListener)
         host.start(useHingeSensor = false)
         Power.apply(window, this)
@@ -74,6 +99,7 @@ class ClockActivity : Activity() {
     override fun onStop() {
         tracker.removeWindowLayoutInfoListener(foldListener)
         host.stop()
+        try { unregisterReceiver(lockReceiver) } catch (_: Exception) {}
         visible = false
         super.onStop()
     }

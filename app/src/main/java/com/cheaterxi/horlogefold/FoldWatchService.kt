@@ -46,7 +46,10 @@ class FoldWatchService : Service() {
     }
 
     private val screenReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = evaluate()
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_SCREEN_OFF) armed = true
+            evaluate()
+        }
     }
 
     override fun onCreate() {

@@ -25,7 +25,9 @@ class ClockHost(private val ctx: Context, val layout: ClockLayout) {
     private var sensorOn = false
     private var chargingOverride: Boolean? = null
     private val callObserver: (CallInfo?) -> Unit = { info ->
-        layout.setCall(if (prefs.getBoolean("call_preview", true)) info else null)
+        val call = if (prefs.getBoolean("call_preview", true)) info else null
+        val timer = if (prefs.getBoolean("timer_preview", true)) CallState.timer else null
+        layout.setCall(call ?: timer)
     }
     private val battery = ctx.getSystemService(BatteryManager::class.java)
 

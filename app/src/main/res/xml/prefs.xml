@@ -28,13 +28,16 @@
             android:icon="@drawable/ic_battery" android:summary="Pourcentage, avec un éclair pendant la charge" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Appels">
+    <PreferenceCategory android:title="Appels et minuteur">
         <SwitchPreferenceCompat android:key="call_preview" android:title="Aperçu des appels" android:defaultValue="true"
             android:icon="@drawable/ic_call"
             android:summary="Nom, durée et boutons de l'appel en cours, sur l'horloge" />
-        <Preference android:key="call_access" android:title="Accès aux notifications" android:dependency="call_preview"
+        <SwitchPreferenceCompat android:key="timer_preview" android:title="Aperçu du minuteur" android:defaultValue="true"
+            android:icon="@drawable/ic_timer"
+            android:summary="Temps restant et décompte du minuteur de l'appli Horloge" />
+        <Preference android:key="call_access" android:title="Accès aux notifications"
             android:icon="@drawable/ic_bell"
-            android:summary="Pour lire la notification d'appel (Téléphone, WhatsApp, Discord…)" />
+            android:summary="Pour lire les notifications d'appel et de minuteur" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Images">

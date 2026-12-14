@@ -63,6 +63,33 @@ class CallPanel(ctx: Context) : LinearLayout(ctx) {
             return
         }
         visibility = View.VISIBLE
+        chrono.isCountDown = false
+        if (info.isTimer) {
+            // Minuteur : décompte en grand, nom du minuteur en petit
+            val extra = if (info.more > 0) "  ·  +${info.more}" else ""
+            appLine.text = "${info.app}  ·  ${info.title}$extra"
+            name.visibility = View.GONE
+            chrono.setTextSize(TypedValue.COMPLEX_UNIT_SP, 56f)
+            chrono.typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+            chrono.alpha = 1f
+            if (info.endAt != null) {
+                chrono.isCountDown = true
+                chrono.base = SystemClock.elapsedRealtime() + (info.endAt - System.currentTimeMillis())
+                chrono.visibility = View.VISIBLE
+                chrono.start()
+            } else {
+                // En pause ou terminé : l'appli Horloge écrit le temps dans le texte
+                chrono.stop()
+                chrono.text = info.text.ifEmpty { info.title }
+                chrono.visibility = View.VISIBLE
+            }
+            bindButtons(info)
+            return
+        }
+        name.visibility = View.VISIBLE
+        chrono.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+        chrono.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        chrono.alpha = 0.8f
         val state = if (info.incoming) "Appel entrant" else "Appel en cours"
         appLine.text = "${info.app}  ·  $state"
         name.text = info.title
@@ -75,6 +102,10 @@ class CallPanel(ctx: Context) : LinearLayout(ctx) {
             chrono.visibility = if (info.text.isNotEmpty()) View.VISIBLE else View.GONE
             chrono.text = info.text
         }
+        bindButtons(info)
+    }
+
+    private fun bindButtons(info: CallInfo) {
         buttons.removeAllViews()
         for (a in info.actions) {
             val b = TextView(context)

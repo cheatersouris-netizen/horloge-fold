@@ -10,7 +10,7 @@ import android.service.notification.StatusBarNotification
 import androidx.preference.PreferenceManager
 import java.util.concurrent.CopyOnWriteArraySet
 
-/** Un appel en cours ou entrant, lu depuis la notification de l'appli d'appel (Téléphone, WhatsApp…). */
+/** Un appel ou un minuteur, lu depuis la notification de l'appli concernée. */
 data class CallInfo(
     val key: String,
     val app: String,
@@ -18,17 +18,23 @@ data class CallInfo(
     val text: String,
     val startedAt: Long?,
     val incoming: Boolean,
-    val actions: List<Notification.Action>
+    val actions: List<Notification.Action>,
+    val isTimer: Boolean = false,
+    val endAt: Long? = null,
+    val more: Int = 0
 )
 
 object CallState {
     @Volatile var current: CallInfo? = null
         private set
+    @Volatile var timer: CallInfo? = null
+        private set
     private val observers = CopyOnWriteArraySet<(CallInfo?) -> Unit>()
     private val main = Handler(Looper.getMainLooper())
 
-    fun set(info: CallInfo?) {
-        current = info
+    fun set(call: CallInfo?, t: CallInfo?) {
+        current = call
+        timer = t
         main.post { observers.forEach { it(current) } }
     }
 
@@ -36,64 +42,90 @@ object CallState {
     fun remove(o: (CallInfo?) -> Unit) { observers -= o }
 }
 
-/** Ne regarde que les notifications de catégorie « appel ». */
+/** Ne garde que les notifications d'appel et de minuteur. */
 class CallListener : NotificationListenerService() {
 
-    private fun enabled() =
-        PreferenceManager.getDefaultSharedPreferences(this).getBoolean("call_preview", true)
+    private fun prefs() = PreferenceManager.getDefaultSharedPreferences(this)
+    private fun callsOn() = prefs().getBoolean("call_preview", true)
+    private fun timersOn() = prefs().getBoolean("timer_preview", true)
 
     override fun onListenerConnected() {
-        if (!enabled()) {
-            CallState.set(null)
+        if (!callsOn() && !timersOn()) {
+            CallState.set(null, null)
             requestUnbind()
             return
         }
         scan()
     }
 
-    override fun onListenerDisconnected() = CallState.set(null)
+    override fun onListenerDisconnected() = CallState.set(null, null)
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (isCall(sbn)) scan()
+        if (isCall(sbn) || isTimer(sbn)) scan()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        if (isCall(sbn) || CallState.current?.key == sbn.key) scan()
+        if (isCall(sbn) || isTimer(sbn) ||
+            CallState.current?.key == sbn.key || CallState.timer?.key == sbn.key
+        ) scan()
     }
 
     private fun isCall(sbn: StatusBarNotification) =
         sbn.notification.category == Notification.CATEGORY_CALL
 
-    private fun scan() {
-        if (!enabled()) { CallState.set(null); return }
-        val list = try { activeNotifications } catch (_: Exception) { null } ?: emptyArray()
-        val best = list.filter { isCall(it) }.maxByOrNull { it.postTime }
-        CallState.set(best?.let { toInfo(it) })
+    private val timerWords = Regex("minuteur|timer|temporizador|kurzzeitwecker|countdown|compte à rebours", RegexOption.IGNORE_CASE)
+
+    /** Décompte en cours (n'importe quelle appli), ou minuteur en pause / terminé de l'appli Horloge. */
+    private fun isTimer(sbn: StatusBarNotification): Boolean {
+        val ex = sbn.notification.extras
+        if (ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)) return true
+        val clockApp = sbn.packageName.contains("deskclock") || sbn.packageName.contains("clockpackage")
+        if (!clockApp) return false
+        val words = "${ex.getCharSequence(Notification.EXTRA_TITLE)} ${ex.getCharSequence(Notification.EXTRA_TEXT)} ${sbn.notification.channelId}"
+        return timerWords.containsMatchIn(words)
     }
 
+    private fun scan() {
+        val list = try { activeNotifications } catch (_: Exception) { null } ?: emptyArray()
+        val call = if (callsOn()) list.filter { isCall(it) }.maxByOrNull { it.postTime }?.let { toInfo(it) } else null
+        var timer: CallInfo? = null
+        if (timersOn()) {
+            // Plusieurs minuteurs : on montre celui qui sonne ou qui finit le plus tôt
+            val timers = list.filter { isTimer(it) && !isCall(it) && !isGroupSummary(it) }.map { toInfo(it, true) }
+            timer = timers.sortedWith(compareBy({ it.endAt == null }, { it.endAt ?: Long.MAX_VALUE }))
+                .firstOrNull()?.copy(more = (timers.size - 1).coerceAtLeast(0))
+        }
+        CallState.set(call, timer)
+    }
+
+    private fun isGroupSummary(sbn: StatusBarNotification) =
+        sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+
     @Suppress("DEPRECATION")
-    private fun toInfo(sbn: StatusBarNotification): CallInfo {
+    private fun toInfo(sbn: StatusBarNotification, timer: Boolean = false): CallInfo {
         val n = sbn.notification
         val ex = n.extras
         val person = ex.getParcelable<Person>(Notification.EXTRA_CALL_PERSON)
         val title = person?.name?.toString()
             ?: ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-            ?: "Appel"
+            ?: if (timer) "Minuteur" else "Appel"
         val text = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val appInfo = ex.getParcelable<ApplicationInfo>("android.appInfo")
         val app = try { appInfo?.loadLabel(packageManager)?.toString() } catch (_: Exception) { null }
             ?: sbn.packageName
-        // EXTRA_CALL_TYPE : 1 = entrant, 2 = en cours, 3 = filtrage
-        val incoming = ex.getInt("android.callType", 0) == 1
+        val incoming = !timer && ex.getInt("android.callType", 0) == 1
         val chrono = ex.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0
+        val countDown = ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
         return CallInfo(
             key = sbn.key,
             app = app,
             title = title,
             text = text,
-            startedAt = if (chrono && !incoming) n.`when` else null,
+            startedAt = if (chrono && !countDown && !incoming && !timer) n.`when` else null,
             incoming = incoming,
-            actions = n.actions?.toList().orEmpty().take(3)
+            actions = n.actions?.toList().orEmpty().take(3),
+            isTimer = timer,
+            endAt = if (timer && chrono && countDown) n.`when` else null
         )
     }
 }

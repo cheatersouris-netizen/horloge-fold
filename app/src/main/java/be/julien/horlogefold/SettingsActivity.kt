@@ -132,12 +132,14 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         }
         click("tile") { addTile() }
         click("call_access") { openListenerSettings() }
-        findPreference<SwitchPreferenceCompat>("call_preview")?.setOnPreferenceChangeListener { _, v ->
-            if (v as Boolean) {
-                if (!listenerGranted()) openListenerSettings()
-                else NotificationListenerService.requestRebind(ComponentName(requireContext(), CallListener::class.java))
+        for (k in listOf("call_preview", "timer_preview")) {
+            findPreference<SwitchPreferenceCompat>(k)?.setOnPreferenceChangeListener { _, v ->
+                if (v as Boolean) {
+                    if (!listenerGranted()) openListenerSettings()
+                    else NotificationListenerService.requestRebind(ComponentName(requireContext(), CallListener::class.java))
+                }
+                true
             }
-            true
         }
         findPreference<SwitchPreferenceCompat>("auto_fold")?.setOnPreferenceChangeListener { pref, v ->
             if (v as Boolean) {

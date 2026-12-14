@@ -43,7 +43,7 @@ class ClockLayout(ctx: Context) : ViewGroup(ctx) {
         addView(call)
     }
 
-    /** Affiche ou retire l'aperçu d'appel. */
+    /** Affiche ou retire l'aperçu (appel en priorité, sinon minuteur). */
     fun setCall(info: CallInfo?) {
         call.style(clock.color, clock.dim)
         call.bind(info)

@@ -24,11 +24,20 @@
             android:icon="@drawable/ic_event" android:summary="Sous l'horloge" />
         <SwitchPreferenceCompat android:key="alarm" android:title="Prochain réveil" android:defaultValue="true"
             android:icon="@drawable/ic_alarm" android:summary="Heure du prochain réveil programmé" />
+        <SwitchPreferenceCompat android:key="alarm_countdown" android:title="Temps avant le réveil" android:defaultValue="true"
+            android:dependency="alarm" app:iconSpaceReserved="true"
+            android:summary="« dans 6 h 20 » à côté de l'heure du réveil" />
         <SwitchPreferenceCompat android:key="battery" android:title="Batterie" android:defaultValue="true"
-            android:icon="@drawable/ic_battery" android:summary="Pourcentage, avec un éclair pendant la charge" />
+            android:icon="@drawable/ic_battery" android:summary="Pourcentage, éclair pendant la charge, en rouge sous 20 %" />
+        <SwitchPreferenceCompat android:key="notif_icons" android:title="Notifications non lues" android:defaultValue="false"
+            android:icon="@drawable/ic_bell"
+            android:summary="Petites icônes des applis qui ont des messages en attente, sans leur contenu" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Appels et minuteur">
+    <PreferenceCategory android:title="Réveil, appels et minuteur">
+        <SwitchPreferenceCompat android:key="alarm_screen" android:title="Réveil qui sonne" android:defaultValue="true"
+            android:icon="@drawable/ic_alarm"
+            android:summary="Gros boutons Arrêter et Répéter sur la partie posée à plat" />
         <SwitchPreferenceCompat android:key="call_preview" android:title="Aperçu des appels" android:defaultValue="true"
             android:icon="@drawable/ic_call"
             android:summary="Nom, durée et boutons de l'appel en cours, sur l'horloge" />
@@ -37,7 +46,7 @@
             android:summary="Temps restant et décompte du minuteur de l'appli Horloge" />
         <Preference android:key="call_access" android:title="Accès aux notifications"
             android:icon="@drawable/ic_bell"
-            android:summary="Pour lire les notifications d'appel et de minuteur" />
+            android:summary="Pour le réveil, les appels, le minuteur et les notifications" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Images">
@@ -60,6 +69,26 @@
         <SeekBarPreference android:key="bottom_alpha" android:title="Opacité" android:defaultValue="60" android:dependency="bottom_on"
             android:icon="@drawable/ic_drop"
             android:max="100" app:min="10" app:showSeekBarValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Nuit">
+        <SwitchPreferenceCompat android:key="night_auto" android:title="Mode nuit automatique" android:defaultValue="false"
+            android:icon="@drawable/ic_moon"
+            android:summary="Horloge rouge et luminosité au minimum pendant ces heures" />
+        <ListPreference android:key="night_start" android:title="Début" android:defaultValue="23" android:dependency="night_auto"
+            android:entries="@array/hour_n" android:entryValues="@array/hour_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="true" />
+        <ListPreference android:key="night_end" android:title="Fin" android:defaultValue="7" android:dependency="night_auto"
+            android:entries="@array/hour_n" android:entryValues="@array/hour_v"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="true" />
+        <SwitchPreferenceCompat android:key="dark_off" android:title="Noir complet dans une pièce sombre" android:defaultValue="false"
+            android:icon="@drawable/ic_brightness"
+            android:summary="Plus aucun pixel allumé quand la pièce est noire. Un tap rallume l'heure 15 s" />
+        <SwitchPreferenceCompat android:key="lamp" android:title="Lampe de chevet" android:defaultValue="true"
+            android:icon="@drawable/ic_lamp"
+            android:summary="Appui de 1,5 s sur la partie posée à plat : lumière blanc chaud. Un tap l'éteint" />
+        <SeekBarPreference android:key="lamp_brightness" android:title="Luminosité de la lampe" android:defaultValue="50"
+            android:dependency="lamp" android:max="100" app:min="5" app:showSeekBarValue="true" app:iconSpaceReserved="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Écran et batterie">

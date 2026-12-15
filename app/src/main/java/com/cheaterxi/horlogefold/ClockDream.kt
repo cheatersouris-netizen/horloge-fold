@@ -19,7 +19,7 @@ class ClockDream : DreamService() {
         isScreenBright = p.getInt("brightness", 15) > 30
         val l = ClockLayout(this)
         setContentView(l)
-        host = ClockHost(this, l)
+        host = ClockHost(this, l).also { it.window = window }
         window?.let { Power.apply(it, this) }
     }
 

@@ -68,23 +68,28 @@ class ClockActivity : Activity() {
             it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         host = ClockHost(this, layout)
+        host.window = window
         auto = intent?.getBooleanExtra(EXTRA_AUTO, false) == true
         tracker = WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(this))
         // Tap simple : on retire l'horloge comme un habillage (retour à l'écran de verrouillage).
-        // Appui maintenu 1,5 s : réglages.
+        // Appui maintenu 1,5 s : réglages, ou lampe de chevet sur la partie posée à plat.
         val slop = ViewConfiguration.get(this).scaledTouchSlop
         var downX = 0f
         var downY = 0f
         var longDone = false
+        var lampZone = false
         val openSettings = Runnable {
             longDone = true
             layout.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            startActivity(Intent(this, SettingsActivity::class.java))
+            if (lampZone) host.setLamp(!layout.lamp)
+            else startActivity(Intent(this, SettingsActivity::class.java))
         }
         layout.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.x; downY = e.y; longDone = false
+                    lampZone = layout.lamp || (layout.inBottomHalf(e.y) &&
+                        androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("lamp", true))
                     v.postDelayed(openSettings, 1_500L)
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -94,7 +99,11 @@ class ClockActivity : Activity() {
                     v.removeCallbacks(openSettings)
                     val tap = !longDone && e.eventTime - e.downTime < 400 &&
                         abs(e.x - downX) <= slop && abs(e.y - downY) <= slop
-                    if (tap) finishAndRemoveTask()
+                    if (tap) when {
+                        layout.lamp -> host.setLamp(false)
+                        layout.blackout -> host.reveal()
+                        else -> finishAndRemoveTask()
+                    }
                 }
                 MotionEvent.ACTION_CANCEL -> v.removeCallbacks(openSettings)
             }
@@ -123,7 +132,6 @@ class ClockActivity : Activity() {
         )
         tracker.addWindowLayoutInfoListener(this, mainExecutor, foldListener)
         host.start(useHingeSensor = false)
-        Power.apply(window, this)
     }
 
     override fun onStop() {

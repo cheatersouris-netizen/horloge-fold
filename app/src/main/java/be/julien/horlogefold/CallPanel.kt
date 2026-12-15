@@ -64,6 +64,20 @@ class CallPanel(ctx: Context) : LinearLayout(ctx) {
         }
         visibility = View.VISIBLE
         chrono.isCountDown = false
+        if (info.isAlarm) {
+            // Réveil qui sonne : nom en grand, gros boutons Arrêter / Répéter
+            appLine.text = "${info.app}  ·  Réveil"
+            name.visibility = View.VISIBLE
+            name.text = info.title
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+            chrono.stop()
+            chrono.visibility = if (info.text.isNotEmpty()) View.VISIBLE else View.GONE
+            chrono.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            chrono.text = info.text
+            bindButtons(info)
+            return
+        }
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
         if (info.isTimer) {
             // Minuteur : décompte en grand, nom du minuteur en petit
             val extra = if (info.more > 0) "  ·  +${info.more}" else ""
@@ -111,18 +125,20 @@ class CallPanel(ctx: Context) : LinearLayout(ctx) {
             val b = TextView(context)
             b.text = a.title
             b.setTextColor(color)
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            val big = info.isAlarm
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (big) 24f else 16f)
             b.gravity = Gravity.CENTER
-            b.minHeight = dp(48f).toInt()
-            b.setPadding(dp(22f).toInt(), 0, dp(22f).toInt(), 0)
+            b.minHeight = dp(if (big) 84f else 48f).toInt()
+            b.minWidth = dp(if (big) 150f else 0f).toInt()
+            b.setPadding(dp(if (big) 36f else 22f).toInt(), 0, dp(if (big) 36f else 22f).toInt(), 0)
             val stroke = (color and 0x00FFFFFF) or 0x66000000
             b.background = GradientDrawable().apply {
-                cornerRadius = dp(24f)
-                setStroke(dp(1f).toInt(), stroke)
+                cornerRadius = dp(if (big) 42f else 24f)
+                setStroke(dp(if (big) 2f else 1f).toInt(), stroke)
             }
             b.setOnClickListener { send(a) }
             buttons.addView(b, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                marginStart = dp(6f).toInt(); marginEnd = dp(6f).toInt()
+                marginStart = dp(if (big) 12f else 6f).toInt(); marginEnd = dp(if (big) 12f else 6f).toInt()
             })
         }
         buttons.visibility = if (info.actions.isEmpty()) View.GONE else View.VISIBLE

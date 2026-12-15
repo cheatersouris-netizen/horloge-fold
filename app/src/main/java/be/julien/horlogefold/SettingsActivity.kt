@@ -132,7 +132,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         }
         click("tile") { addTile() }
         click("call_access") { openListenerSettings() }
-        for (k in listOf("call_preview", "timer_preview")) {
+        for (k in listOf("call_preview", "timer_preview", "alarm_screen", "notif_icons")) {
             findPreference<SwitchPreferenceCompat>(k)?.setOnPreferenceChangeListener { _, v ->
                 if (v as Boolean) {
                     if (!listenerGranted()) openListenerSettings()

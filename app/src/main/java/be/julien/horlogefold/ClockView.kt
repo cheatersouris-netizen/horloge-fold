@@ -26,6 +26,7 @@ class ClockView(ctx: Context) : View(ctx) {
     var showDate = true
     var showAlarm = true
     var showBattery = true
+    var alarmCountdown = true
     var nextAlarm: Long? = null
     var charging = false
     var level = -1
@@ -46,12 +47,22 @@ class ClockView(ctx: Context) : View(ctx) {
 
     private fun subText(): String {
         val parts = mutableListOf<String>()
-        if (showBattery && level >= 0) parts += "$level %"
+        if (showBattery && level >= 0) parts += if (lowBattery()) "$level %  à brancher" else "$level %"
         if (showDate) parts += dateFmt.format(Date())
         val a = nextAlarm
-        if (showAlarm && a != null) parts += "réveil " + DateFormat.getTimeFormat(context).format(Date(a))
+        if (showAlarm && a != null) {
+            var s = "réveil " + DateFormat.getTimeFormat(context).format(Date(a))
+            val left = a - System.currentTimeMillis()
+            if (alarmCountdown && left in 0..86_400_000L) {
+                val mins = ((left + 59_999) / 60_000).toInt()
+                s += if (mins >= 60) " (dans ${mins / 60} h ${"%02d".format(mins % 60)})" else " (dans $mins min)"
+            }
+            parts += s
+        }
         return parts.joinToString("   ·   ")
     }
+
+    private fun lowBattery() = showBattery && !charging && level in 0..19
 
     private fun alphaOf(base: Int) = (base * dim.coerceIn(0.02f, 1f)).toInt().coerceIn(1, 255)
 
@@ -149,8 +160,8 @@ class ClockView(ctx: Context) : View(ctx) {
         val bw = sz * 1.3f
         val bh = sz * 0.66f
         val top = baseline - bh - sz * 0.02f
-        line.color = color
-        line.alpha = alphaOf(if (charging) 220 else 140)
+        line.color = if (lowBattery()) 0xFFFF453A.toInt() else color
+        line.alpha = alphaOf(if (charging || lowBattery()) 230 else 140)
         line.style = Paint.Style.STROKE
         line.strokeWidth = max(1.5f, sz * 0.07f)
         c.drawRoundRect(x, top, x + bw, top + bh, sz * 0.12f, sz * 0.12f, line)

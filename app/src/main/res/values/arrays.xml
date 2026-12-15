@@ -9,4 +9,6 @@
     <string-array name="color_v"><item>blanc</item><item>gris</item><item>ambre</item><item>rouge</item></string-array>
     <string-array name="fold_n"><item>Automatique</item><item>Toujours plié</item><item>Jamais (plein écran)</item></string-array>
     <string-array name="fold_v"><item>auto</item><item>always</item><item>never</item></string-array>
+    <string-array name="hour_n"><item>0 h</item><item>1 h</item><item>2 h</item><item>3 h</item><item>4 h</item><item>5 h</item><item>6 h</item><item>7 h</item><item>8 h</item><item>9 h</item><item>10 h</item><item>11 h</item><item>12 h</item><item>13 h</item><item>14 h</item><item>15 h</item><item>16 h</item><item>17 h</item><item>18 h</item><item>19 h</item><item>20 h</item><item>21 h</item><item>22 h</item><item>23 h</item></string-array>
+    <string-array name="hour_v"><item>0</item><item>1</item><item>2</item><item>3</item><item>4</item><item>5</item><item>6</item><item>7</item><item>8</item><item>9</item><item>10</item><item>11</item><item>12</item><item>13</item><item>14</item><item>15</item><item>16</item><item>17</item><item>18</item><item>19</item><item>20</item><item>21</item><item>22</item><item>23</item></string-array>
 </resources>

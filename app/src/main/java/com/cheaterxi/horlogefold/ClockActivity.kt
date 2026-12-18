@@ -7,7 +7,11 @@ import android.content.Context
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Bundle
+import android.provider.Settings
+import android.view.Surface
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -41,6 +45,8 @@ class ClockActivity : Activity() {
 
     private val foldListener = Consumer<WindowLayoutInfo> { info ->
         val f = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+        // Plus de charnière visible = téléphone refermé, on passe sur le petit écran frontal
+        if (f == null) resetUserRotation()
         if (f?.state == FoldingFeature.State.HALF_OPENED) {
             sawHalfOpen = true
         } else if (auto && sawHalfOpen) {
@@ -69,6 +75,7 @@ class ClockActivity : Activity() {
         }
         host = ClockHost(this, layout)
         host.window = window
+        applyOrientation(resources.configuration)
         auto = intent?.getBooleanExtra(EXTRA_AUTO, false) == true
         tracker = WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(this))
         // Tap simple : on retire l'horloge comme un habillage (retour à l'écran de verrouillage).
@@ -109,6 +116,39 @@ class ClockActivity : Activity() {
             }
             true
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyOrientation(newConfig)
+    }
+
+    /**
+     * Petit écran frontal (téléphone refermé) : on force le portrait, même avec la rotation
+     * automatique coupée. Sur le grand écran intérieur, on laisse le choix au système.
+     */
+    private fun applyOrientation(c: Configuration) {
+        val small = c.smallestScreenWidthDp in 1 until 600
+        val want = if (small) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                   else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (requestedOrientation != want) requestedOrientation = want
+        if (small) resetUserRotation()
+    }
+
+    /**
+     * Si l'autorisation « Modifier les paramètres système » est accordée et que la rotation auto
+     * est coupée, on remet aussi la rotation mémorisée du téléphone en portrait : comme ça, le
+     * petit écran reste en portrait même après avoir quitté l'horloge.
+     */
+    private fun resetUserRotation() {
+        try {
+            if (!Settings.System.canWrite(this)) return
+            val autoRotate = Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+            if (autoRotate) return
+            if (Settings.System.getInt(contentResolver, Settings.System.USER_ROTATION, Surface.ROTATION_0) != Surface.ROTATION_0) {
+                Settings.System.putInt(contentResolver, Settings.System.USER_ROTATION, Surface.ROTATION_0)
+            }
+        } catch (_: Exception) {}
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -9,6 +9,10 @@ import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Surface
@@ -43,10 +47,28 @@ class ClockActivity : Activity() {
         }
     }
 
+    /**
+     * Charnière : dès qu'on referme (sous 30°), on passe en portrait AVANT que le petit écran
+     * s'allume, et on remet la rotation mémorisée du téléphone en portrait (si autorisé).
+     */
+    private var hinge: Sensor? = null
+    private val hingeListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            if (e.values[0] < 30f) closingToCover()
+        }
+        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    }
+
+    private fun closingToCover() {
+        resetUserRotation(this)
+        if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+
     private val foldListener = Consumer<WindowLayoutInfo> { info ->
         val f = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
         // Plus de charnière visible = téléphone refermé, on passe sur le petit écran frontal
-        if (f == null) resetUserRotation()
+        if (f == null) closingToCover()
         if (f?.state == FoldingFeature.State.HALF_OPENED) {
             sawHalfOpen = true
         } else if (auto && sawHalfOpen) {
@@ -132,23 +154,7 @@ class ClockActivity : Activity() {
         val want = if (small) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                    else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         if (requestedOrientation != want) requestedOrientation = want
-        if (small) resetUserRotation()
-    }
-
-    /**
-     * Si l'autorisation « Modifier les paramètres système » est accordée et que la rotation auto
-     * est coupée, on remet aussi la rotation mémorisée du téléphone en portrait : comme ça, le
-     * petit écran reste en portrait même après avoir quitté l'horloge.
-     */
-    private fun resetUserRotation() {
-        try {
-            if (!Settings.System.canWrite(this)) return
-            val autoRotate = Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
-            if (autoRotate) return
-            if (Settings.System.getInt(contentResolver, Settings.System.USER_ROTATION, Surface.ROTATION_0) != Surface.ROTATION_0) {
-                Settings.System.putInt(contentResolver, Settings.System.USER_ROTATION, Surface.ROTATION_0)
-            }
-        } catch (_: Exception) {}
+        if (small) resetUserRotation(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -171,19 +177,40 @@ class ClockActivity : Activity() {
             ContextCompat.RECEIVER_EXPORTED
         )
         tracker.addWindowLayoutInfoListener(this, mainExecutor, foldListener)
+        val sm = getSystemService(SensorManager::class.java)
+        hinge = sm?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE, true) ?: sm?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
+        hinge?.let { sm?.registerListener(hingeListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
         host.start(useHingeSensor = false)
     }
 
     override fun onStop() {
         tracker.removeWindowLayoutInfoListener(foldListener)
+        getSystemService(SensorManager::class.java)?.unregisterListener(hingeListener)
         host.stop()
         try { unregisterReceiver(lockReceiver) } catch (_: Exception) {}
         visible = false
+        lastSeen = android.os.SystemClock.elapsedRealtime()
         super.onStop()
     }
 
     companion object {
         const val EXTRA_AUTO = "auto"
         @Volatile var visible = false
+        @Volatile var lastSeen = 0L
+
+        /**
+         * Rotation auto coupée : Android garde en mémoire la dernière orientation (paysage) et
+         * la réapplique sur le petit écran. Avec l'autorisation « Modifier les paramètres
+         * système », on la remet en portrait.
+         */
+        fun resetUserRotation(ctx: Context) {
+            try {
+                if (!Settings.System.canWrite(ctx)) return
+                val cr = ctx.contentResolver
+                if (Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0) == 1) return
+                if (Settings.System.getInt(cr, Settings.System.USER_ROTATION, Surface.ROTATION_0) != Surface.ROTATION_0)
+                    Settings.System.putInt(cr, Settings.System.USER_ROTATION, Surface.ROTATION_0)
+            } catch (_: Exception) {}
+        }
     }
 }

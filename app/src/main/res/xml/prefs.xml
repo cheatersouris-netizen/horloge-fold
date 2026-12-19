@@ -118,6 +118,9 @@
         <SwitchPreferenceCompat android:key="dream_alarm_only" android:title="Économiseur seulement avec un réveil"
             android:icon="@drawable/ic_alarm" android:defaultValue="false"
             android:summary="S'il y a un réveil dans les 12 prochaines heures" />
+        <Preference android:key="portrait_access" android:title="Portrait en refermant"
+            android:icon="@drawable/ic_fold"
+            android:summary="Autorisation « Modifier les paramètres système »" />
         <ListPreference android:key="fold_mode" android:title="Mise en page pliée" android:defaultValue="auto"
             android:icon="@drawable/ic_fold"
             android:entries="@array/fold_n" android:entryValues="@array/fold_v"

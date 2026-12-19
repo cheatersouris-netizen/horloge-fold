@@ -16,17 +16,21 @@ android {
         versionName = "1.$run"
     }
     signingConfigs {
-        create("perso") {
-            storeFile = file("perso.keystore")
-            storePassword = "horloge"
-            keyAlias = "horloge"
-            keyPassword = "horloge"
+        // La clé n'est jamais dans le repo : elle vient des secrets GitHub (voir le workflow).
+        val ks = System.getenv("SIGNING_KEYSTORE_PATH")
+        if (ks != null) {
+            create("release") {
+                storeFile = file(ks)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("perso")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

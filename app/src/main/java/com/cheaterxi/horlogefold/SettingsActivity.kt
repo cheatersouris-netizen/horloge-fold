@@ -95,6 +95,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         findPreference<Preference>("call_access")?.summary =
             if (listenerGranted()) "Autorisé"
             else "Pas encore autorisé : touche pour l'activer"
+        findPreference<Preference>("portrait_access")?.summary =
+            if (Settings.System.canWrite(requireContext()))
+                "Autorisé : le petit écran repasse en portrait quand tu refermes le téléphone"
+            else "Pas encore autorisé : touche pour l'activer (sinon le petit écran peut rester en paysage)"
         preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
         refreshPreviewCard()
         val sw = findPreference<SwitchPreferenceCompat>("auto_fold") ?: return
@@ -132,6 +136,11 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         }
         click("tile") { addTile() }
         click("call_access") { openListenerSettings() }
+        click("portrait_access") {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + requireContext().packageName))
+            )
+        }
         for (k in listOf("call_preview", "timer_preview", "alarm_screen", "notif_icons")) {
             findPreference<SwitchPreferenceCompat>(k)?.setOnPreferenceChangeListener { _, v ->
                 if (v as Boolean) {

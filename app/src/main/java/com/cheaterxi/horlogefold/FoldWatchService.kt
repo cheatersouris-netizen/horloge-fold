@@ -41,8 +41,10 @@ class FoldWatchService : Service() {
         override fun onSensorChanged(e: SensorEvent) {
             angle = e.values[0]
             // Refermé juste après l'horloge (même si elle s'est déjà fermée) : portrait
-            if (angle < 30f && android.os.SystemClock.elapsedRealtime() - ClockActivity.lastSeen < 10_000L)
+            if (angle < 30f && android.os.SystemClock.elapsedRealtime() - ClockActivity.lastSeen < 10_000L) {
                 ClockActivity.resetUserRotation(this@FoldWatchService)
+                ClockActivity.scheduleRotationReset(this@FoldWatchService)
+            }
             evaluate()
         }
         override fun onAccuracyChanged(s: Sensor?, a: Int) {}

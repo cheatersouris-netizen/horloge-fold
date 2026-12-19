@@ -61,6 +61,7 @@ class ClockActivity : Activity() {
 
     private fun closingToCover() {
         resetUserRotation(this)
+        scheduleRotationReset(this)
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
@@ -203,14 +204,46 @@ class ClockActivity : Activity() {
          * la réapplique sur le petit écran. Avec l'autorisation « Modifier les paramètres
          * système », on la remet en portrait.
          */
-        fun resetUserRotation(ctx: Context) {
+        fun resetUserRotation(ctx: Context, why: String = "") {
             try {
-                if (!Settings.System.canWrite(ctx)) return
                 val cr = ctx.contentResolver
-                if (Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0) == 1) return
-                if (Settings.System.getInt(cr, Settings.System.USER_ROTATION, Surface.ROTATION_0) != Surface.ROTATION_0)
+                val can = Settings.System.canWrite(ctx)
+                val autoRot = Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0)
+                val before = Settings.System.getInt(cr, Settings.System.USER_ROTATION, -1)
+                var after = before
+                if (can && autoRot == 0 && before != Surface.ROTATION_0) {
                     Settings.System.putInt(cr, Settings.System.USER_ROTATION, Surface.ROTATION_0)
-            } catch (_: Exception) {}
+                    after = Settings.System.getInt(cr, Settings.System.USER_ROTATION, -1)
+                }
+                if (why.isNotEmpty() || before != after) log(ctx, "$why autorisé=$can rotAuto=$autoRot rotation $before→$after")
+            } catch (e: Exception) {
+                log(ctx, "$why erreur ${e.javaClass.simpleName}")
+            }
+        }
+
+        private val main = android.os.Handler(android.os.Looper.getMainLooper())
+        private var lastSchedule = 0L
+
+        /**
+         * Quand on referme, Android (mode table / pliage) remet lui-même l'ancienne rotation
+         * juste APRÈS la fermeture complète. On repasse donc plusieurs fois derrière lui.
+         */
+        fun scheduleRotationReset(ctx: Context) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastSchedule < 5_000L) return
+            lastSchedule = now
+            val app = ctx.applicationContext
+            for (d in longArrayOf(400L, 1_000L, 2_000L, 3_500L, 6_000L)) {
+                main.postDelayed({ resetUserRotation(app, "fermé +${d}ms") }, d)
+            }
+        }
+
+        /** Petit journal visible dans les réglages, pour comprendre si ça coince encore. */
+        fun log(ctx: Context, line: String) {
+            val p = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
+            val t = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.FRANCE).format(java.util.Date())
+            val all = (listOf("$t $line") + (p.getString("rot_log", "") ?: "").lines().filter { it.isNotBlank() }).take(12)
+            p.edit().putString("rot_log", all.joinToString("\n")).apply()
         }
     }
 }

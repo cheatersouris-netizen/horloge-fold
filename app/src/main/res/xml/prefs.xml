@@ -121,6 +121,8 @@
         <Preference android:key="portrait_access" android:title="Portrait en refermant"
             android:icon="@drawable/ic_fold"
             android:summary="Autorisation « Modifier les paramètres système »" />
+        <Preference android:key="rot_log_view" android:title="Journal du portrait"
+            app:iconSpaceReserved="true" android:summary="Rien encore" />
         <ListPreference android:key="fold_mode" android:title="Mise en page pliée" android:defaultValue="auto"
             android:icon="@drawable/ic_fold"
             android:entries="@array/fold_n" android:entryValues="@array/fold_v"

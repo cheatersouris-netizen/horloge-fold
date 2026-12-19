@@ -99,6 +99,9 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             if (Settings.System.canWrite(requireContext()))
                 "Autorisé : le petit écran repasse en portrait quand tu refermes le téléphone"
             else "Pas encore autorisé : touche pour l'activer (sinon le petit écran peut rester en paysage)"
+        findPreference<Preference>("rot_log_view")?.summary =
+            preferenceManager.sharedPreferences?.getString("rot_log", "")?.ifBlank { null }
+                ?: "Rien encore : ferme le téléphone avec l'horloge ouverte, puis reviens ici"
         preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
         refreshPreviewCard()
         val sw = findPreference<SwitchPreferenceCompat>("auto_fold") ?: return
@@ -136,6 +139,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         }
         click("tile") { addTile() }
         click("call_access") { openListenerSettings() }
+        click("rot_log_view") {
+            preferenceManager.sharedPreferences?.edit()?.remove("rot_log")?.apply()
+            logCleared()
+        }
         click("portrait_access") {
             startActivity(
                 Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + requireContext().packageName))
@@ -179,6 +186,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         )
         pref.icon = BitmapDrawable(resources, thumb)
         pref.summary = "Touche pour changer d'image"
+    }
+
+    private fun logCleared() {
+        findPreference<Preference>("rot_log_view")?.summary = "Journal vidé"
     }
 
     private fun click(key: String, action: () -> Unit) {
